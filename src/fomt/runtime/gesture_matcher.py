@@ -1,9 +1,16 @@
-"""Классификация признаков и проверка условий F и O."""
+"""Классификация признаков и проверка условий F, O и M."""
 
 from dataclasses import dataclass
 from math import isfinite
 
-from features.hand_features import FINGER_PAIRS, HandFeatures, HandOrientation, Vector3
+from features.hand_features import (
+    FINGER_PAIRS,
+    HandFeatures,
+    HandMotion,
+    HandOrientation,
+    MotionRates,
+    Vector3,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,8 +22,14 @@ class RecognitionProfile:
     pinch_max_distance: float = 0.65
     pinch_max_gap: float = 0.27
     pinch_min_alignment: float = 0.25
+    motion_speed: float = 0.12
+    scale_speed: float = 0.65
+    angular_speed: float = 0.9
 
     def __post_init__(self):
+        for speed in (self.motion_speed, self.scale_speed, self.angular_speed):
+            if not isfinite(speed) or speed <= 0:
+                raise ValueError("Порог скорости должен быть конечным и положительным")
         if not 0 <= self.bent_max < self.extended_min <= 1:
             raise ValueError("Ожидается 0 ≤ bent_max < extended_min ≤ 1")
         if not 0 <= self.pinch_min_alignment <= 1:
@@ -105,3 +118,47 @@ def matches_orientation(orientation: HandOrientation, pattern: str) -> bool:
         target == "*" or target == observed
         for target, observed in zip(expected, orientation_labels(orientation))
     )
+
+
+def motion_labels(
+    motion: HandMotion | None, profile: RecognitionProfile = RecognitionProfile()
+) -> tuple[str, ...]:
+    """Одновременно возможны движение по нескольким осям и поворот."""
+    if motion is None:
+        return ()
+    rates = motion.rates
+    if rates is None:
+        seconds = motion.delta_time_ms / 1000
+        rates = MotionRates(
+            motion.displacement[0] / seconds,
+            motion.displacement[1] / seconds,
+            motion.scale_change / seconds if motion.scale_change is not None else None,
+            motion.rotation_rad / seconds if motion.rotation_rad is not None else None,
+        )
+
+    labels = []
+    for axis, value, threshold in (
+        ("X", rates.x, profile.motion_speed),
+        ("Y", rates.y, profile.motion_speed),
+        ("Z", rates.z, profile.scale_speed),
+    ):
+        if value is not None and abs(value) >= threshold:
+            labels.append(("+" if value > 0 else "-") + axis)
+    if rates.angular is not None and abs(rates.angular) >= profile.angular_speed:
+        labels.append("CCW" if rates.angular > 0 else "CW")
+    return tuple(labels) or ("-",)
+
+
+def matches_motion(
+    motion: HandMotion | None,
+    pattern: str,
+    profile: RecognitionProfile = RecognitionProfile(),
+) -> bool:
+    if pattern == "*":
+        return True
+    labels = motion_labels(motion, profile)
+    if pattern in ("X", "Y", "Z", "XY", "XYZ"):
+        return any("+" + axis in labels or "-" + axis in labels for axis in pattern)
+    if pattern not in ("-", "+X", "-X", "+Y", "-Y", "+Z", "-Z", "CW", "CCW"):
+        raise ValueError(f"Недопустимое движение FOMT: {pattern}")
+    return pattern in labels

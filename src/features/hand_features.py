@@ -11,6 +11,13 @@ FINGER_PAIRS = tuple(a + b for a, b in combinations("TIMRP", 2))
 Vector3 = tuple[float, float, float]
 
 
+class MotionRates(NamedTuple):
+    x: float  # ширин кадра в секунду
+    y: float  # высот кадра в секунду
+    z: float | None  # изменение логарифма масштаба в секунду
+    angular: float | None  # рад/с, положительное значение против часовой стрелки
+
+
 class PinchGeometry(NamedTuple):
     gap: float  # Расстояние на изображении в долях видимой ширины ладони
     alignment: (
@@ -28,6 +35,8 @@ class HandMotion:
     displacement: tuple[float, float]
     delta_time_ms: int
     rotation_rad: float | None = None
+    scale_change: float | None = None
+    rates: MotionRates | None = None
 
     def __post_init__(self):
         if self.delta_time_ms <= 0:

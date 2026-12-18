@@ -8,7 +8,12 @@ from PIL import Image, ImageTk
 
 from detector.hand_observation import LandmarkID
 from features.hand_features import FINGER_PAIRS, HandFeatures
-from fomt.runtime.gesture_matcher import finger_mask, is_touching, orientation_labels
+from fomt.runtime.gesture_matcher import (
+    finger_mask,
+    is_touching,
+    motion_labels,
+    orientation_labels,
+)
 from tracking.tracked_hand import TrackedHand
 
 
@@ -65,18 +70,22 @@ class Preview:
                 for name, value in zip("TIMRP", values.fingers)
             )
             palm, direction = orientation_labels(values.orientation)
+            movement = " ".join(motion_labels(values.motion)) or "?"
             line = (
                 f"#{values.track_id}  F [{finger_mask(values)}]  "
-                f"O [{palm or '?'}:{direction or '?'}]  {scores}"
+                f"O [{palm or '?'}:{direction or '?'}]  M [{movement}]"
             )
             font = cv2.FONT_HERSHEY_SIMPLEX
-            text_width = cv2.getTextSize(line, font, 1, 1)[0][0]
-            scale = min(0.65, (width - 16) / text_width)
-            origin = (6, 22 + row * 26)
-            cv2.putText(mirrored, line, origin, font, scale, (0, 0, 0), 3, cv2.LINE_AA)
-            cv2.putText(
-                mirrored, line, origin, font, scale, (255, 255, 255), 1, cv2.LINE_AA
-            )
+            for i, text in enumerate((line, scores)):
+                text_width = cv2.getTextSize(text, font, 1, 1)[0][0]
+                scale = min(0.65, (width - 16) / text_width)
+                origin = (6, 22 + row * 53 + i * 23)
+                cv2.putText(
+                    mirrored, text, origin, font, scale, (0, 0, 0), 3, cv2.LINE_AA
+                )
+                cv2.putText(
+                    mirrored, text, origin, font, scale, (255, 255, 255), 1, cv2.LINE_AA
+                )
 
         display = _with_distances(mirrored, features)
         rgb = cv2.cvtColor(display, cv2.COLOR_BGR2RGB)

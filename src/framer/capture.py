@@ -35,9 +35,9 @@ def capture(index: int, debug: bool) -> None:
                 timestamp_ms, observations = detector.detect(frame)
                 hands = tracker.update(timestamp_ms, observations)
                 aspect_ratio = frame.shape[1] / frame.shape[0]
-                features = [
-                    extractor.extract(hand, aspect_ratio=aspect_ratio) for hand in hands
-                ]
+                features = extractor.extract_frame(
+                    timestamp_ms, hands, aspect_ratio=aspect_ratio
+                )
                 count += 1
                 if count == 1:
                     height, width = frame.shape[:2]
