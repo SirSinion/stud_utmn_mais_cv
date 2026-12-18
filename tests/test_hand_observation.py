@@ -62,11 +62,12 @@ class HandObservationTests(unittest.TestCase):
 
     def test_preview_draws_without_world_points(self):
         from framer.preview import Preview
+        from tracking.hand_tracker import HandTracker
 
         hands = observations_from_result(vision.HandLandmarkerResult([], [image_points(0.5)], []))
         frame = np.zeros((100, 100, 3), dtype=np.uint8)
         with patch("framer.preview.tk.Tk"), patch("framer.preview.tk.Label"), \
                 patch("framer.preview.ImageTk.PhotoImage") as photo:
-            Preview(Mock()).show(frame, hands)
+            Preview(Mock()).show(frame, HandTracker().update(0, hands))
             self.assertIsNotNone(photo.call_args.args[0].getbbox())
         self.assertFalse(frame.any())

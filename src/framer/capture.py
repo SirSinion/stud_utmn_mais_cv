@@ -3,6 +3,7 @@ import signal
 import subprocess
 
 from detector.hand_detector import HandDetector
+from tracking.hand_tracker import HandTracker
 
 from .camera import Camera
 
@@ -24,11 +25,13 @@ def capture(index: int, debug: bool) -> None:
         preview = Preview(stop)
 
     count = 0
+    tracker = HandTracker()
     try:
         with Camera(index) as camera, HandDetector() as detector:
             while running:
                 frame = camera.read()
-                _timestamp_ms, observations = detector.detect(frame)
+                timestamp_ms, observations = detector.detect(frame)
+                hands = tracker.update(timestamp_ms, observations)
                 count += 1
                 if count == 1:
                     height, width = frame.shape[:2]
@@ -37,7 +40,7 @@ def capture(index: int, debug: bool) -> None:
                         subprocess.run(["systemd-notify", "--ready"], check=True)
 
                 if preview:
-                    preview.show(frame, observations)
+                    preview.show(frame, hands)
     except OSError:
         if running:  # Сигнал остановки может прервать чтение кадра.
             raise
