@@ -46,7 +46,7 @@ def capture(index: int, debug: bool) -> None:
                         subprocess.run(["systemd-notify", "--ready"], check=True)
 
                 if preview:
-                    preview.show(frame, hands, features)
+                    preview.show(frame, hands, features, timestamp_ms)
     except OSError:
         if running:  # Сигнал остановки может прервать чтение кадра.
             raise

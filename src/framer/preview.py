@@ -15,6 +15,7 @@ from fomt.runtime.gesture_matcher import (
     orientation_labels,
 )
 from tracking.tracked_hand import TrackedHand
+from .gesture_duration import GestureDurations
 
 
 class Preview:
@@ -24,6 +25,7 @@ class Preview:
         except tk.TclError as error:
             raise OSError(f"Не удалось открыть окно: {error}") from error
 
+        self._durations = GestureDurations()
         self.window.title("Камера · Esc / Q — выход")
         self.window.protocol("WM_DELETE_WINDOW", stop)
         for key in ("<Escape>", "<q>", "<Q>"):
@@ -41,6 +43,7 @@ class Preview:
         frame: cv2.typing.MatLike,
         hands: list[TrackedHand],
         features: list[HandFeatures],
+        timestamp_ms: int,
     ) -> None:
         annotated = frame.copy()
         for hand in hands:
@@ -64,6 +67,7 @@ class Preview:
                 mirrored, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 2
             )
 
+        durations = self._durations.update(timestamp_ms, features)
         for row, values in enumerate(features):
             scores = "  ".join(
                 f"{name} {value:.2f}" if value is not None else f"{name} --"
@@ -71,9 +75,11 @@ class Preview:
             )
             palm, direction = orientation_labels(values.orientation)
             movement = " ".join(motion_labels(values.motion)) or "?"
+            elapsed = durations.get(values.track_id)
+            duration = f"{elapsed}ms" if elapsed is not None else "?"
             line = (
                 f"#{values.track_id}  F [{finger_mask(values)}]  "
-                f"O [{palm or '?'}:{direction or '?'}]  M [{movement}]"
+                f"O [{palm or '?'}:{direction or '?'}]  M [{movement}]  T [{duration}]"
             )
             font = cv2.FONT_HERSHEY_SIMPLEX
             for i, text in enumerate((line, scores)):

@@ -71,6 +71,6 @@ class HandObservationTests(unittest.TestCase):
                 patch("framer.preview.ImageTk.PhotoImage") as photo:
             tracked = HandTracker().update(0, hands)
             features = [FeatureExtractor().extract(h) for h in tracked]
-            Preview(Mock()).show(frame, tracked, features)
+            Preview(Mock()).show(frame, tracked, features, timestamp_ms=0)
             self.assertIsNotNone(photo.call_args.args[0].getbbox())
         self.assertFalse(frame.any())
