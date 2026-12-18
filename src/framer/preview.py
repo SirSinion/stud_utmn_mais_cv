@@ -7,6 +7,8 @@ from mediapipe.tasks.python.components.containers import NormalizedLandmark
 from PIL import Image, ImageTk
 
 from detector.hand_observation import LandmarkID
+from features.hand_features import HandFeatures
+from fomt.runtime.gesture_matcher import finger_mask
 from tracking.tracked_hand import TrackedHand
 
 
@@ -25,9 +27,16 @@ class Preview:
         self.label = tk.Label(self.window)
         self.label.pack()
         self.landmark_style = vision.drawing_styles.get_default_hand_landmarks_style()
-        self.connection_style = vision.drawing_styles.get_default_hand_connections_style()
+        self.connection_style = (
+            vision.drawing_styles.get_default_hand_connections_style()
+        )
 
-    def show(self, frame: cv2.typing.MatLike, hands: list[TrackedHand]) -> None:
+    def show(
+        self,
+        frame: cv2.typing.MatLike,
+        hands: list[TrackedHand],
+        features: list[HandFeatures],
+    ) -> None:
         annotated = frame.copy()
         for hand in hands:
             points = hand.observation.image_landmarks
@@ -46,7 +55,24 @@ class Preview:
             text = f"#{hand.track_id} {hand.tracking_status.value}"
             x = max(0, min(int((1 - wrist.x) * width), width - 160))
             y = max(18, min(int(wrist.y * height) + 22, height - 5))
-            cv2.putText(mirrored, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 2)
+            cv2.putText(
+                mirrored, text, (x, y), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 0), 2
+            )
+
+        for row, values in enumerate(features):
+            scores = "  ".join(
+                f"{name} {value:.2f}" if value is not None else f"{name} --"
+                for name, value in zip("TIMRP", values.fingers)
+            )
+            line = f"#{values.track_id}  F [{finger_mask(values)}]  {scores}"
+            font = cv2.FONT_HERSHEY_SIMPLEX
+            text_width = cv2.getTextSize(line, font, 1, 1)[0][0]
+            scale = min(0.65, (width - 16) / text_width)
+            origin = (6, 22 + row * 26)
+            cv2.putText(mirrored, line, origin, font, scale, (0, 0, 0), 3, cv2.LINE_AA)
+            cv2.putText(
+                mirrored, line, origin, font, scale, (255, 255, 255), 1, cv2.LINE_AA
+            )
 
         rgb = cv2.cvtColor(mirrored, cv2.COLOR_BGR2RGB)
         self.image = ImageTk.PhotoImage(Image.fromarray(rgb))
