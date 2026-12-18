@@ -1,9 +1,9 @@
-"""Классификация измерений пальцев для поля F."""
+"""Классификация признаков и проверка условий F и O."""
 
 from dataclasses import dataclass
 from math import isfinite
 
-from features.hand_features import FINGER_PAIRS, HandFeatures
+from features.hand_features import FINGER_PAIRS, HandFeatures, HandOrientation, Vector3
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,4 +70,38 @@ def is_touching(
         and distance <= profile.pinch_max_distance
         and geometry.gap <= profile.pinch_max_gap
         and geometry.alignment >= profile.pinch_min_alignment
+    )
+
+
+_AXES = (("LEFT", "RIGHT"), ("DOWN", "UP"), ("BACK", "FRONT"))
+_DIRECTIONS = {label for axis in _AXES for label in axis}
+
+
+def _direction(vector: Vector3 | None) -> str | None:
+    if vector is None or not all(isfinite(x) for x in vector):
+        return None
+    magnitudes = tuple(map(abs, vector))
+    largest = max(magnitudes)
+    if magnitudes.count(largest) != 1:
+        return None
+    axis = magnitudes.index(largest)
+    return _AXES[axis][1 if vector[axis] > 0 else 0]
+
+
+def orientation_labels(orientation: HandOrientation) -> tuple[str | None, str | None]:
+    """Ближайшие направления для ладони и кисти в порядке поля O."""
+    return _direction(orientation.palm_normal), _direction(orientation.hand_direction)
+
+
+def matches_orientation(orientation: HandOrientation, pattern: str) -> bool:
+    """Проверить поле O, включая сокращённую запись FRONT и шаблон *:UP."""
+    palm, separator, hand = pattern.partition(":")
+    if not separator:
+        hand = "*"
+    expected = (palm, hand)
+    if any(label != "*" and label not in _DIRECTIONS for label in expected):
+        raise ValueError(f"Недопустимая ориентация FOMT: {pattern}")
+    return all(
+        target == "*" or target == observed
+        for target, observed in zip(expected, orientation_labels(orientation))
     )

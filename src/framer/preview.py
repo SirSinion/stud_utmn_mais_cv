@@ -8,7 +8,7 @@ from PIL import Image, ImageTk
 
 from detector.hand_observation import LandmarkID
 from features.hand_features import FINGER_PAIRS, HandFeatures
-from fomt.runtime.gesture_matcher import finger_mask, is_touching
+from fomt.runtime.gesture_matcher import finger_mask, is_touching, orientation_labels
 from tracking.tracked_hand import TrackedHand
 
 
@@ -64,7 +64,11 @@ class Preview:
                 f"{name} {value:.2f}" if value is not None else f"{name} --"
                 for name, value in zip("TIMRP", values.fingers)
             )
-            line = f"#{values.track_id}  F [{finger_mask(values)}]  {scores}"
+            palm, direction = orientation_labels(values.orientation)
+            line = (
+                f"#{values.track_id}  F [{finger_mask(values)}]  "
+                f"O [{palm or '?'}:{direction or '?'}]  {scores}"
+            )
             font = cv2.FONT_HERSHEY_SIMPLEX
             text_width = cv2.getTextSize(line, font, 1, 1)[0][0]
             scale = min(0.65, (width - 16) / text_width)
