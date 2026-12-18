@@ -1,6 +1,7 @@
 from detector.hand_observation import LandmarkID
 from tracking.tracked_hand import TrackedHand
 
+from .finger_distances import finger_distances, pinch_geometry
 from .finger_extension import finger_extensions
 from .hand_features import HandFeatures, HandOrientation
 
@@ -14,7 +15,8 @@ class FeatureExtractor:
             fingers=finger_extensions(
                 observation.world_landmarks, observation.image_landmarks, aspect_ratio
             ),
-            distances={},
+            distances=finger_distances(observation.world_landmarks),
+            pinch_geometry=pinch_geometry(observation.image_landmarks, aspect_ratio),
             orientation=HandOrientation(None, None),
             wrist_position=(1.0 - wrist.x, 1.0 - wrist.y),
         )

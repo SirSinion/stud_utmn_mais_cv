@@ -7,8 +7,8 @@ from mediapipe.tasks.python.components.containers import NormalizedLandmark
 from PIL import Image, ImageTk
 
 from detector.hand_observation import LandmarkID
-from features.hand_features import HandFeatures
-from fomt.runtime.gesture_matcher import finger_mask
+from features.hand_features import FINGER_PAIRS, HandFeatures
+from fomt.runtime.gesture_matcher import finger_mask, is_touching
 from tracking.tracked_hand import TrackedHand
 
 
@@ -74,10 +74,47 @@ class Preview:
                 mirrored, line, origin, font, scale, (255, 255, 255), 1, cv2.LINE_AA
             )
 
-        rgb = cv2.cvtColor(mirrored, cv2.COLOR_BGR2RGB)
+        display = _with_distances(mirrored, features)
+        rgb = cv2.cvtColor(display, cv2.COLOR_BGR2RGB)
         self.image = ImageTk.PhotoImage(Image.fromarray(rgb))
         self.label.configure(image=self.image)
         self.window.update()
 
     def close(self) -> None:
         self.window.destroy()
+
+
+def _with_distances(
+    frame: cv2.typing.MatLike, features: list[HandFeatures]
+) -> cv2.typing.MatLike:
+    """Два постоянных места под кадром, чтобы окно не меняло размер при потере руки."""
+    height, width = frame.shape[:2]
+    panel = cv2.copyMakeBorder(
+        frame, 0, 112, 0, 0, cv2.BORDER_CONSTANT, value=(32, 29, 27)
+    )
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    scale = min(0.55, width / 1160)
+    column = width / 5.6
+    for row, hand in enumerate(features):
+        y = height + 21 + row * 56
+        cv2.putText(
+            panel,
+            f"#{hand.track_id}",
+            (5, y),
+            font,
+            scale,
+            (255, 255, 255),
+            1,
+            cv2.LINE_AA,
+        )
+        for i, pair in enumerate(FINGER_PAIRS):
+            value = hand.distances.get(pair)
+            contact = is_touching(hand, pair)
+            label = "+".join(pair) if contact else pair
+            score = "--" if value is None else f"{value:.2f}"
+            color = (100, 245, 120) if contact else (205, 205, 205)
+            origin = (int(column * (0.6 + i % 5)), y + 23 * (i // 5))
+            cv2.putText(
+                panel, f"{label} {score}", origin, font, scale, color, 1, cv2.LINE_AA
+            )
+    return panel

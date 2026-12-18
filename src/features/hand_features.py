@@ -1,14 +1,21 @@
 """Измерения одной руки до классификации жестов FOMT."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import combinations
 from math import isfinite
 from types import MappingProxyType
 from typing import Mapping, NamedTuple
 
 
-FINGER_PAIRS = frozenset(a + b for a, b in combinations("TIMRP", 2))
+FINGER_PAIRS = tuple(a + b for a, b in combinations("TIMRP", 2))
 Vector3 = tuple[float, float, float]
+
+
+class PinchGeometry(NamedTuple):
+    gap: float  # Расстояние на изображении в долях видимой ширины ладони
+    alignment: (
+        float  # Меньший из косинусов направлений фаланг к противоположному кончику
+    )
 
 
 class HandOrientation(NamedTuple):
@@ -35,6 +42,7 @@ class HandFeatures:
     orientation: HandOrientation
     wrist_position: tuple[float, float]
     motion: HandMotion | None = None
+    pinch_geometry: Mapping[str, PinchGeometry] = field(default_factory=dict)
 
     def __post_init__(self):
         fingers = tuple(self.fingers)
@@ -46,3 +54,6 @@ class HandFeatures:
                 raise ValueError(f"Некорректное расстояние {pair}: {value}")
         object.__setattr__(self, "fingers", fingers)
         object.__setattr__(self, "distances", MappingProxyType(distances))
+        object.__setattr__(
+            self, "pinch_geometry", MappingProxyType(dict(self.pinch_geometry))
+        )
