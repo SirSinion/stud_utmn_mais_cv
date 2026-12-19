@@ -3,6 +3,8 @@
 import re
 from dataclasses import dataclass
 
+from tracking.hand_tracker import DEFAULT_RECOVERY_MS
+
 
 def _milliseconds(value: str) -> int:
     match = re.fullmatch(r"([0-9]+)(ms|s)", value)
@@ -46,7 +48,9 @@ class TimeCondition:
 class GestureTimer:
     """Возвращает True один раз при подтверждении T. None вместо совпадения ставит отсчёт на паузу."""
 
-    def __init__(self, condition: TimeCondition, recovery_ms: int = 300):
+    def __init__(
+        self, condition: TimeCondition, recovery_ms: int = DEFAULT_RECOVERY_MS
+    ):
         if recovery_ms <= 0:
             raise ValueError("Срок восстановления должен быть положительным")
         self.condition = condition

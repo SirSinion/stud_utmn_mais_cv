@@ -44,6 +44,7 @@ class Preview:
         hands: list[TrackedHand],
         features: list[HandFeatures],
         timestamp_ms: int,
+        status: tuple[str, str] | None = None,
     ) -> None:
         annotated = frame.copy()
         for hand in hands:
@@ -94,6 +95,27 @@ class Preview:
                 )
 
         display = _with_distances(mirrored, features)
+        if status:
+            top = display.shape[0]
+            display = cv2.copyMakeBorder(
+                display, 0, 56, 0, 0, cv2.BORDER_CONSTANT, value=(32, 29, 27)
+            )
+            for row, text in enumerate(status):
+                if text:
+                    font = cv2.FONT_HERSHEY_SIMPLEX
+                    scale = min(
+                        0.55, (width - 16) / cv2.getTextSize(text, font, 1, 1)[0][0]
+                    )
+                    cv2.putText(
+                        display,
+                        text,
+                        (6, top + 20 + row * 24),
+                        font,
+                        scale,
+                        (160, 235, 255),
+                        1,
+                        cv2.LINE_AA,
+                    )
         rgb = cv2.cvtColor(display, cv2.COLOR_BGR2RGB)
         self.image = ImageTk.PhotoImage(Image.fromarray(rgb))
         self.label.configure(image=self.image)

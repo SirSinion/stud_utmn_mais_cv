@@ -8,6 +8,8 @@ from detector.hand_observation import Handedness, HandObservation, HandSide, Lan
 from .tracked_hand import TrackedHand, TrackingStatus
 
 
+DEFAULT_RECOVERY_MS = 300
+
 _PALM = (
     LandmarkID.WRIST,
     LandmarkID.INDEX_MCP,
@@ -33,7 +35,9 @@ class _Track:
 
 
 class HandTracker:
-    def __init__(self, recovery_ms: int = 300, max_distance: float = 0.25):
+    def __init__(
+        self, recovery_ms: int = DEFAULT_RECOVERY_MS, max_distance: float = 0.25
+    ):
         if recovery_ms <= 0 or not isfinite(max_distance) or max_distance <= 0:
             raise ValueError(
                 "Срок восстановления и предел смещения должны быть положительными"

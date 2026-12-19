@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 from fomt.compiler import ActionDescriptor, compile_fomt
-from fomt.compiler.__main__ import format_diagnostic
+from fomt.compiler.diagnostics import format_diagnostic
 from fomt.compiler.model import Measurement, Predicate
 from fomt.runtime.gesture_matcher import RecognitionProfile
 

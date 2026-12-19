@@ -8,10 +8,11 @@ from fomt.runtime.gesture_matcher import (
     orientation_labels,
 )
 from fomt.runtime.gesture_timer import GestureTimer, TimeCondition
+from tracking.hand_tracker import DEFAULT_RECOVERY_MS
 
 
 class GestureDurations:
-    def __init__(self, recovery_ms: int = 300):
+    def __init__(self, recovery_ms: int = DEFAULT_RECOVERY_MS):
         self._recovery_ms = recovery_ms
         self._tracks: dict[int, tuple[tuple, GestureTimer]] = {}
 

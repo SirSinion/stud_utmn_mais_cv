@@ -7,6 +7,7 @@ from features.extractor import FeatureExtractor
 from tracking.hand_tracker import HandTracker
 
 from .camera import Camera
+from .runtime_session import RuntimeSession
 
 
 def capture(index: int, debug: bool) -> None:
@@ -19,6 +20,11 @@ def capture(index: int, debug: bool) -> None:
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
 
+    try:
+        session = RuntimeSession()
+    except ValueError as exc:
+        raise OSError(str(exc)) from exc
+
     preview = None
     if debug:
         from .preview import Preview
@@ -29,7 +35,7 @@ def capture(index: int, debug: bool) -> None:
     tracker = HandTracker()
     extractor = FeatureExtractor()
     try:
-        with Camera(index) as camera, HandDetector() as detector:
+        with Camera(index) as camera, HandDetector() as detector, session:
             while running:
                 frame = camera.read()
                 timestamp_ms, observations = detector.detect(frame)
@@ -38,6 +44,7 @@ def capture(index: int, debug: bool) -> None:
                 features = extractor.extract_frame(
                     timestamp_ms, hands, aspect_ratio=aspect_ratio
                 )
+                status = session.update(timestamp_ms, features)
                 count += 1
                 if count == 1:
                     height, width = frame.shape[:2]
@@ -46,7 +53,7 @@ def capture(index: int, debug: bool) -> None:
                         subprocess.run(["systemd-notify", "--ready"], check=True)
 
                 if preview:
-                    preview.show(frame, hands, features, timestamp_ms)
+                    preview.show(frame, hands, features, timestamp_ms, status)
     except OSError:
         if running:  # Сигнал остановки может прервать чтение кадра.
             raise
