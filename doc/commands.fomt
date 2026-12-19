@@ -1,16 +1,16 @@
 # Маски пальцев
-let HORNS = 01001
+let HORNS = 11001
 let PEACE = 01100{IM>0.3}
 let OK = **111{T+I}
 
 # Полные жесты
-let WAKE = [11111, FRONT, -, 1s]
+let WAKE = [11111, FRONT, -, 2s]
 let REST = [00000, FRONT, -, 1s]
 let MOUSE = [10001, FRONT, -, 500ms]
-let MEDIA = [HORNS, FRONT, -, 500ms]
+let MEDIA = [HORNS, *, -, 500ms]
 let DISPLAY = [PEACE, FRONT, -, 500ms]
 let PINCH = [**000, *, *, 100ms]
-let BACK = [11111{T!I}, FRONT, -, 500ms]
+let BACK = [11000{T!I}, BACK:LEFT, -, 500ms]
 
 context inactive {
     WAKE => ACTIVATE

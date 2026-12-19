@@ -87,7 +87,7 @@ def is_touching(
 
 
 _AXES = (("LEFT", "RIGHT"), ("DOWN", "UP"), ("BACK", "FRONT"))
-_DIRECTIONS = {label for axis in _AXES for label in axis}
+DIRECTIONS = frozenset(label for axis in _AXES for label in axis)
 
 
 def _direction(vector: Vector3 | None) -> str | None:
@@ -112,7 +112,7 @@ def matches_orientation(orientation: HandOrientation, pattern: str) -> bool:
     if not separator:
         hand = "*"
     expected = (palm, hand)
-    if any(label != "*" and label not in _DIRECTIONS for label in expected):
+    if any(label != "*" and label not in DIRECTIONS for label in expected):
         raise ValueError(f"Недопустимая ориентация FOMT: {pattern}")
     return all(
         target == "*" or target == observed
@@ -149,6 +149,9 @@ def motion_labels(
     return tuple(labels) or ("-",)
 
 
+MOTION_PATTERNS = frozenset("* - X Y Z XY XYZ +X -X +Y -Y +Z -Z CW CCW".split())
+
+
 def matches_motion(
     motion: HandMotion | None,
     pattern: str,
@@ -159,6 +162,6 @@ def matches_motion(
     labels = motion_labels(motion, profile)
     if pattern in ("X", "Y", "Z", "XY", "XYZ"):
         return any("+" + axis in labels or "-" + axis in labels for axis in pattern)
-    if pattern not in ("-", "+X", "-X", "+Y", "-Y", "+Z", "-Z", "CW", "CCW"):
+    if pattern not in MOTION_PATTERNS:
         raise ValueError(f"Недопустимое движение FOMT: {pattern}")
     return pattern in labels

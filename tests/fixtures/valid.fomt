@@ -1,0 +1,43 @@
+# Маски пальцев
+let HORNS = 01001
+let PEACE = 01100{IM>0.3}
+let OK = **111{T+I}
+
+# Полные жесты
+let WAKE = [11111, FRONT, -, 1s]
+let REST = [00000, FRONT, -, 1s]
+let MOUSE = [10001, FRONT, -, 500ms]
+let MEDIA = [HORNS, FRONT, -, 500ms]
+let DISPLAY = [PEACE, FRONT, -, 500ms]
+let PINCH = [**000, *, *, 100ms]
+let BACK = [11111{T!I}, FRONT, -, 500ms]
+
+context inactive {
+    WAKE => ACTIVATE
+}
+
+context default {
+    REST    => DEACTIVATE
+    MOUSE   => ENTER mouse
+    MEDIA   => ENTER multimedia
+    DISPLAY => ENTER display
+}
+
+context mouse(persistent) {
+    [**000, *, XY, 50ms] => DYNAMIC mouse.move()
+    [**000{T+I}, *, *, 100ms] => HOLD mouse.button(left)
+    BACK => EXIT
+}
+
+context multimedia(timeout=5s) {
+    PINCH => DYNAMIC audio.volume.change(delta(@TI) * 100)
+    [OK, FRONT, -, 300ms] => DISCRETE media.play_pause()
+    [01100, *, +X, *] => DISCRETE media.next()
+    [01100, *, -X, *] => DISCRETE media.previous()
+    BACK => EXIT
+}
+
+context display(once) {
+    PINCH => DYNAMIC screen.brightness.change(delta(@TI) * 100)
+    BACK => EXIT
+}
