@@ -1,4 +1,5 @@
 from detector.hand_observation import LandmarkID
+from settings import DEFAULTS
 from tracking.tracked_hand import TrackedHand
 
 from .finger_distances import finger_distances, pinch_geometry
@@ -9,8 +10,8 @@ from .hand_orientation import hand_orientation
 
 
 class FeatureExtractor:
-    def __init__(self):
-        self._motion = MotionTracker()
+    def __init__(self, *, window_ms: int = DEFAULTS.window_ms):
+        self._motion = MotionTracker(window_ms)
 
     def extract_frame(
         self, timestamp_ms: int, hands: list[TrackedHand], *, aspect_ratio: float = 1.0

@@ -9,8 +9,6 @@ from tracking.tracked_hand import TrackedHand, TrackingStatus
 
 from .hand_features import HandMotion, MotionRates
 
-_WINDOW_MS = 200
-
 
 @dataclass(frozen=True, slots=True)
 class _Sample:
@@ -58,7 +56,8 @@ def _scale_change(start: _Sample, end: _Sample) -> float | None:
 class MotionTracker:
     """Смещение за кадр для действий, скорость за короткое окно для поля M."""
 
-    def __init__(self):
+    def __init__(self, window_ms: int):
+        self._window_ms = window_ms
         self._history: dict[int, deque[_Sample]] = {}
         self._aspect: float | None = None
 
@@ -87,7 +86,9 @@ class MotionTracker:
 
             last = history[-1]
             # При низком FPS сохраняем хотя бы один предшествующий кадр.
-            while len(history) > 1 and timestamp_ms - history[0].time_ms > _WINDOW_MS:
+            while (
+                len(history) > 1 and timestamp_ms - history[0].time_ms > self._window_ms
+            ):
                 history.popleft()
             start = history[0]
             seconds = (timestamp_ms - start.time_ms) / 1000

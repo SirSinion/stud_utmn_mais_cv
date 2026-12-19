@@ -54,10 +54,10 @@ class MotionTests(unittest.TestCase):
 
     def test_rotation_across_pi(self):
         self.frame(0, hand(angle=175))
-        (ccw,) = self.frame(100, hand(angle=-175))
-        (returned,) = self.frame(200, hand(angle=175))
+        (ccw,) = self.frame(5, hand(angle=-175))
+        (returned,) = self.frame(10, hand(angle=175))
         self.assertEqual(motion_labels(returned), ("-",))
-        (cw,) = self.frame(300, hand(angle=170))
+        (cw,) = self.frame(15, hand(angle=170))
         self.assertAlmostEqual(ccw.rotation_rad, radians(10))
         self.assertEqual(motion_labels(ccw), ("CCW",))
         self.assertEqual(motion_labels(cw), ("CW",))
@@ -65,10 +65,10 @@ class MotionTests(unittest.TestCase):
 
     def test_depth(self):
         self.frame(0, hand())
-        (toward,) = self.frame(100, hand(size=0.18))
-        (returned,) = self.frame(200, hand())
+        (toward,) = self.frame(5, hand(size=0.18))
+        (returned,) = self.frame(10, hand())
         self.assertEqual(motion_labels(returned), ("-",))
-        (away,) = self.frame(300, hand())
+        (away,) = self.frame(15, hand())
         self.assertEqual(motion_labels(toward), ("+Z",))
         self.assertEqual(motion_labels(away), ("-Z",))
         self.assertTrue(matches_motion(away, "Z"))
@@ -95,6 +95,13 @@ class MotionTests(unittest.TestCase):
             self.extractor.extract_frame(300, [hand()], aspect_ratio=1)[0].motion
         )
 
+    def test_window_shorter_than_frame_interval(self):
+        self.frame(0, hand())
+        self.frame(33, hand(x=0.53))
+        (motion,) = self.frame(66, hand())
+        self.assertAlmostEqual(motion.rates.x, -0.03 / 0.033)
+        self.assertEqual(motion_labels(motion), ("-X",))
+
     def test_window_does_not_accumulate_displacement(self):
         self.frame(0, hand())
         for t in (25, 50, 100):
@@ -116,3 +123,10 @@ class MotionTests(unittest.TestCase):
         self.assertTrue(
             matches_motion(motion, "+X", RecognitionProfile(motion_speed=0.05))
         )
+
+    def test_small_frame_to_frame_changes_count_as_rest(self):
+        self.frame(0, hand())
+        (jitter,) = self.frame(33, hand(x=0.506, y=0.495, angle=2, size=0.155))
+        self.assertEqual(motion_labels(jitter), ("-",))
+        (moving,) = self.frame(66, hand(x=0.52, y=0.48, angle=6, size=0.165))
+        self.assertEqual(motion_labels(moving), ("+X", "-Y", "+Z", "CCW"))

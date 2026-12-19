@@ -2,6 +2,7 @@
 
 from features.hand_features import FINGER_PAIRS, HandFeatures
 from fomt.runtime.gesture_matcher import (
+    RecognitionProfile,
     finger_mask,
     is_touching,
     motion_labels,
@@ -12,14 +13,20 @@ from tracking.hand_tracker import DEFAULT_RECOVERY_MS
 
 
 class GestureDurations:
-    def __init__(self, recovery_ms: int = DEFAULT_RECOVERY_MS):
+    def __init__(
+        self,
+        recovery_ms: int = DEFAULT_RECOVERY_MS,
+        *,
+        profile: RecognitionProfile = RecognitionProfile(),
+    ):
+        self._profile = profile
         self._recovery_ms = recovery_ms
         self._tracks: dict[int, tuple[tuple, GestureTimer]] = {}
 
     def update(self, timestamp_ms: int, features: list[HandFeatures]) -> dict[int, int]:
         durations = {}
         for hand in features:
-            movement = motion_labels(hand.motion)
+            movement = motion_labels(hand.motion, self._profile)
             if not movement:
                 continue
             key = (

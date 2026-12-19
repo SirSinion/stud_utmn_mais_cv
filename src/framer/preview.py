@@ -9,6 +9,7 @@ from PIL import Image, ImageTk
 from detector.hand_observation import LandmarkID
 from features.hand_features import FINGER_PAIRS, HandFeatures
 from fomt.runtime.gesture_matcher import (
+    RecognitionProfile,
     finger_mask,
     is_touching,
     motion_labels,
@@ -19,13 +20,19 @@ from .gesture_duration import GestureDurations
 
 
 class Preview:
-    def __init__(self, stop: Callable[[], None]):
+    def __init__(
+        self,
+        stop: Callable[[], None],
+        *,
+        profile: RecognitionProfile = RecognitionProfile(),
+    ):
+        self._profile = profile
         try:
             self.window = tk.Tk()
         except tk.TclError as error:
             raise OSError(f"Не удалось открыть окно: {error}") from error
 
-        self._durations = GestureDurations()
+        self._durations = GestureDurations(profile=profile)
         self.window.title("Камера · Esc / Q — выход")
         self.window.protocol("WM_DELETE_WINDOW", stop)
         for key in ("<Escape>", "<q>", "<Q>"):
@@ -75,7 +82,7 @@ class Preview:
                 for name, value in zip("TIMRP", values.fingers)
             )
             palm, direction = orientation_labels(values.orientation)
-            movement = " ".join(motion_labels(values.motion)) or "?"
+            movement = " ".join(motion_labels(values.motion, self._profile)) or "?"
             elapsed = durations.get(values.track_id)
             duration = f"{elapsed}ms" if elapsed is not None else "?"
             line = (

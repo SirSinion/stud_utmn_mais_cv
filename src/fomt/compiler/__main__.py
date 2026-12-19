@@ -2,6 +2,9 @@ import argparse
 import sys
 from pathlib import Path
 
+from fomt.runtime.gesture_matcher import RecognitionProfile
+from settings import Settings
+
 from . import compile_fomt
 from .diagnostics import format_diagnostic
 
@@ -12,9 +15,10 @@ def main():
     path = parser.parse_args().file
     try:
         text = path.read_text(encoding="utf-8-sig")
-    except (OSError, UnicodeError) as exc:
+        profile = RecognitionProfile.from_settings(Settings.load())
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
-    result = compile_fomt(text, str(path))
+    result = compile_fomt(text, str(path), profile=profile)
     lines = text.splitlines()
     for diagnostic in result.diagnostics:
         print(format_diagnostic(diagnostic, lines), file=sys.stderr)

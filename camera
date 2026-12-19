@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -eu
+
+cd -- "$(dirname -- "$0")"
+unit=stud-utmn-camera.service
+python="$PWD/.venv/bin/python"
+
+if [[ -f /etc/NIXOS && ( ${1:-} == debug || ${1:-} == daemon ) ]]; then
+    libs=$(nix eval --impure --raw --expr '
+        with import <nixpkgs> {}; lib.makeLibraryPath [ libglvnd libxcb glib stdenv.cc.cc.lib ]
+    ')
+    export LD_LIBRARY_PATH="$libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+case "${1:-}" in
+    debug)
+        exec "$python" src/main.py --debug "${@:2}"
+        ;;
+    daemon)
+        exec systemd-run --user --collect --unit="$unit" --working-directory="$PWD" \
+            --setenv="PATH=$PATH" --setenv="SWAYSOCK=${SWAYSOCK:-}" \
+            --setenv="LD_LIBRARY_PATH=${LD_LIBRARY_PATH:-}" \
+            --service-type=notify --property=NotifyAccess=all --property=TimeoutStartSec=15s \
+            "$python" src/main.py "${@:2}"
+        ;;
+    status) exec systemctl --user is-active "$unit" ;;
+    stop)   exec systemctl --user stop "$unit" ;;
+    *)
+        echo "Использование: ./camera {debug|daemon} [--camera N] [--execute] | status | stop"
+        exit 2
+        ;;
+esac

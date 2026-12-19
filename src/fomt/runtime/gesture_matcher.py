@@ -11,6 +11,7 @@ from features.hand_features import (
     MotionRates,
     Vector3,
 )
+from settings import DEFAULTS, Settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,9 +23,17 @@ class RecognitionProfile:
     pinch_max_distance: float = 0.65
     pinch_max_gap: float = 0.27
     pinch_min_alignment: float = 0.25
-    motion_speed: float = 0.12
-    scale_speed: float = 0.65
-    angular_speed: float = 0.9
+    motion_speed: float = DEFAULTS.motion_speed
+    scale_speed: float = DEFAULTS.scale_speed
+    angular_speed: float = DEFAULTS.angular_speed
+
+    @classmethod
+    def from_settings(cls, settings: Settings) -> "RecognitionProfile":
+        return cls(
+            motion_speed=settings.motion_speed,
+            scale_speed=settings.scale_speed,
+            angular_speed=settings.angular_speed,
+        )
 
     def __post_init__(self):
         for speed in (self.motion_speed, self.scale_speed, self.angular_speed):

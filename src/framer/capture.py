@@ -10,7 +10,7 @@ from .camera import Camera
 from .runtime_session import RuntimeSession
 
 
-def capture(index: int, debug: bool) -> None:
+def capture(index: int, debug: bool, *, execute: bool = False) -> None:
     running = True
 
     def stop(*_) -> None:
@@ -21,7 +21,7 @@ def capture(index: int, debug: bool) -> None:
     signal.signal(signal.SIGTERM, stop)
 
     try:
-        session = RuntimeSession()
+        session = RuntimeSession(execute=execute)
     except ValueError as exc:
         raise OSError(str(exc)) from exc
 
@@ -29,11 +29,11 @@ def capture(index: int, debug: bool) -> None:
     if debug:
         from .preview import Preview
 
-        preview = Preview(stop)
+        preview = Preview(stop, profile=session.profile)
 
     count = 0
     tracker = HandTracker()
-    extractor = FeatureExtractor()
+    extractor = FeatureExtractor(window_ms=session.settings.window_ms)
     try:
         with Camera(index) as camera, HandDetector() as detector, session:
             while running:
@@ -49,6 +49,7 @@ def capture(index: int, debug: bool) -> None:
                 if count == 1:
                     height, width = frame.shape[:2]
                     print(f"Камера /dev/video{index}, {width}×{height}", flush=True)
+                    print("FOMT LIVE" if execute else "FOMT PREVIEW", flush=True)
                     if "NOTIFY_SOCKET" in os.environ:
                         subprocess.run(["systemd-notify", "--ready"], check=True)
 
